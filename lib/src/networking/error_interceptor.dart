@@ -34,6 +34,7 @@ class ErrorInterceptor extends Interceptor {
           return handler.reject(
             DioException(
               requestOptions: err.requestOptions,
+              response: err.response,
               error: responseData.toString(),
             ),
           );

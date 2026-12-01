@@ -3,6 +3,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../purchases_dart.dart';
 import '../helper/api_key_helper.dart';
+import '../helper/backend_error.dart';
 import '../helper/purchase_error_code.dart';
 import '../model/raw_product.dart';
 import '../model/subscribe_attribute.dart';
@@ -212,12 +213,16 @@ class PurchasesBackend {
       (key, attribute) => MapEntry(key, attribute.toBackendMap()),
     );
 
-    await _httpClient.post(
-      PostAttributes(userId).path,
-      options: headers?.dioOptions,
-      data: {
-        'attributes': backendMap,
-      },
-    );
+    try {
+      await _httpClient.post(
+        PostAttributes(userId).path,
+        options: headers?.dioOptions,
+        data: {
+          'attributes': backendMap,
+        },
+      );
+    } on DioException catch (e) {
+      throw backendErrorToPlatformException(e.response?.data) ?? e;
+    }
   }
 }
