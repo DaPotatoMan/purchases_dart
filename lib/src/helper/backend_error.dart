@@ -24,25 +24,29 @@ PurchasesErrorCode? _mapBackendErrorCode(int code) => switch (code) {
 ///
 /// Returns null if [body] is not a backend error.
 PlatformException? backendErrorToPlatformException(Object? body) {
-  if (body is! Map || body['code'] is! num) return null;
-  final backendCode = (body['code'] as num).toInt();
-  final backendMessage = body['message']?.toString() ?? '';
-  final mappedCode = _mapBackendErrorCode(backendCode);
-  final code = mappedCode ?? PurchasesErrorCode.unknownBackendError;
-  final underlyingErrorMessage = mappedCode != null
-      ? backendMessage
-      : 'Backend Code: $backendCode - $backendMessage';
+  if (body case {'code': final num backendCode} && final Map json) {
+    final backendMessage = json['message']?.toString() ?? '';
+    final (code, message) = switch (_mapBackendErrorCode(backendCode.toInt())) {
+      final mapped? => (mapped, backendMessage),
+      null => (
+          PurchasesErrorCode.unknownBackendError,
+          'Backend Code: $backendCode - $backendMessage',
+        ),
+    };
 
-  return PlatformException(
-    code: code.index.toString(),
-    message: underlyingErrorMessage,
-    details: {
-      'code': code.index,
-      'message': underlyingErrorMessage,
-      'underlyingErrorMessage': underlyingErrorMessage,
-      'readableErrorCode': code.name,
-      if (body['attribute_errors'] != null)
-        'attributeErrors': body['attribute_errors'],
-    },
-  );
+    return PlatformException(
+      code: code.index.toString(),
+      message: message,
+      details: {
+        'code': code.index,
+        'message': message,
+        'underlyingErrorMessage': message,
+        'readableErrorCode': code.name,
+        if (json['attribute_errors'] case final attributeErrors?)
+          'attributeErrors': attributeErrors,
+      },
+    );
+  }
+
+  return null;
 }
